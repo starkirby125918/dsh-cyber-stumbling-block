@@ -8,7 +8,7 @@
 
 - **npm 包**：`dsh-cyber-stumbling-block`
 - **当前版本**：`0.2.0`
-- **支持环境**：DeepSeek Harness `^0.4.0-rc.1`（`engines.dsh`），实测目标 `0.4.0-rc.1`
+- **支持环境**：DeepSeek Harness `^0.3.0-rc.4 || ^0.4.0-rc.1`（`engines.dsh`）；本 fork 兼容当前 `0.3.0-rc.4` 环境，原版实测目标 `0.4.0-rc.1`
 - **许可证**：MIT
 
 ## 十二块绊脚石

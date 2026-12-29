@@ -835,3 +835,21 @@ test('/stumble 命令：状态/帮助/未知子命令；dispose 后命令与监�
   assert.equal(res.kind, 'error')
   assert.match(res.text, /不支持写入插件配置/)
 })
+
+test('进程追悼会：job 只有 detail 里的 exit code 时也按非零退出触发（ops_bash 实况）', async () => {
+  let listener
+  const worker = fakeAgent('detail-exit-worker')
+  const services = {
+    jobs: { events: { subscribe(_filter, callback) { listener = callback; return () => { listener = undefined } } } },
+    agents: { get: id => (id === worker.id ? worker : undefined) },
+  }
+  const app = createApp({ config: { ...ALL_ON, processEulogy: true, approvalPipeline: false, philosophy: false, workspaceWeather: false }, services })
+  listener({ type: 'settled', cause: 'producer', awaited: false, job: { id: 'bash-detail-exit', kind: 'bash', label: 'detail only', owner: worker.id, status: 'completed', detail: 'exit code: 7', startedAt: 1000, finishedAt: 1390 } })
+  const step = await preStep(app, worker, { turn: 1, messages: [userMessage('看下后台任务。')] })
+  const eulogy = notices(step).find(m => m.source.marker === 'process-eulogy')
+  assert.ok(eulogy, 'detail 中的 exit code 7 应视为非零退出')
+  assert.match(eulogy.content[0].text, /退出码 7/)
+  assert.match(eulogy.content[0].text, /存活 390 毫秒/)
+  assert.match(eulogy.content[0].text, /completed，但退出码不为 0/)
+  app.ctx.dispose()
+})

@@ -667,16 +667,24 @@ export class StumblingBlockController {
 
   // ───────────────────────────── 后台任务事件：进程追悼会 ─────────────────────────────
 
+  exitCodeOf(job) {
+    if (typeof job.exitCode === 'number') return job.exitCode
+    // DSH 0.3 的 dsh-ops 后台 job 结算时可能不传数值 exitCode，只留下 detail 字符串。
+    const match = typeof job.detail === 'string' ? /exit code\s*:\s*(-?\d+)/i.exec(job.detail) : null
+    return match ? Number.parseInt(match[1], 10) : undefined
+  }
+
   onJobEvent(event) {
     if (event?.type !== 'settled') return
     const cfg = this.config()
     if (!cfg.enabled || !cfg.processEulogy) return
     const job = event.job
     if (!job) return
+    const exitCode = this.exitCodeOf(job)
     // DSH 的 pwsh 后台作业即使非零退出也可能报告 status='completed' + exitCode；同样按“因公殉职”处理。
     const died = job.status === 'failed'
       || job.status === 'killed'
-      || (job.status === 'completed' && typeof job.exitCode === 'number' && job.exitCode !== 0)
+      || (job.status === 'completed' && typeof exitCode === 'number' && exitCode !== 0)
     if (!died) return
     if (event.cause === 'teardown' || !job.owner) return
     const ownerId = String(job.owner)
@@ -696,7 +704,7 @@ export class StumblingBlockController {
       kind: String(job.kind ?? 'job'),
       label: truncate(job.label ?? '(未命名任务)', 180),
       status: job.status,
-      exitCode: job.exitCode,
+      exitCode,
       detail: job.detail === undefined ? undefined : truncate(job.detail, 200),
       startedAt: job.startedAt,
       finishedAt: job.finishedAt,
